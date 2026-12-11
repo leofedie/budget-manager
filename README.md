@@ -98,3 +98,7 @@ trend or predict a real household's future expenses.
 
 See [design decisions](DESIGN.md) and [AI disclosure](AI_DISCLOSURE.md).
 The original notebook and Windows test transcript concern Release 1 only.
+
+## Reviewed version
+
+[Practice 2 commit 52d6eb80361e338ebd211276a712228f71c7322f](https://github.com/leofedie/budget-manager/commit/52d6eb80361e338ebd211276a712228f71c7322f)
