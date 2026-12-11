@@ -34,7 +34,7 @@ class BudgetTests(unittest.TestCase):
                     add_transaction(records, "2026-09-04", "expense", "food", amount)
         self.assertEqual(records, [])
         add_transaction(records, "2026-09-04", "expense", "food", "0.01")
-        self.assertEqual(records[0].amount, 0.01)
+        self.assertEqual(records[0].amount, Decimal("0.01"))
 
     def test_unknown_category_and_kind(self):
         for kind, category in (("expense", "unknown"), ("income", "food")):
@@ -55,15 +55,15 @@ class BudgetTests(unittest.TestCase):
     def test_cleaning(self):
         t = make_transaction(" T001 ", "2026-09-04", " Expense ", " FOOD ", " 18.50 ", "eur")
         self.assertEqual((t.id, t.kind, t.category, t.amount, t.currency),
-                         ("T001", "expense", "food", 18.5, "EUR"))
+                         ("T001", "expense", "food", Decimal("18.50"), "EUR"))
 
     def test_filter_and_separate_currencies(self):
         records = load_transactions(ROOT / "data/sample_transactions.csv")
         september = filter_transactions(records, month="2026-09")
         totals = summarize(september)
-        self.assertEqual(totals["EUR"]["balance"], Decimal("856.50"))
-        self.assertEqual(totals["USD"]["balance"], Decimal("90.00"))
-        self.assertEqual(len(filter_transactions(september, category="food")), 2)
+        self.assertEqual(totals["EUR"]["balance"], Decimal("1000.00"))
+        self.assertEqual(totals["USD"]["balance"], Decimal("400.00"))
+        self.assertEqual(len(filter_transactions(september, category="food")), 4)
         with self.assertRaisesRegex(ValueError, "date"):
             filter_transactions(records, month="2026-13")
         self.assertEqual(summarize([]), {})

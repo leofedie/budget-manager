@@ -4,3 +4,6 @@ __pycache__/
 .venv/
 data/transactions.csv
 backups/
+
+# Local analysis exports. The worked examples live under examples/.
+/reports/

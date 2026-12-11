@@ -1,5 +1,6 @@
 """A consistent record structure for all transactions."""
 from dataclasses import dataclass
+from decimal import Decimal
 
 
 @dataclass(frozen=True)
@@ -8,7 +9,7 @@ class Transaction:
     date: str
     kind: str
     category: str
-    amount: float
+    amount: Decimal
     currency: str
 
 

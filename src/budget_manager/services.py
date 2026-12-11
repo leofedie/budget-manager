@@ -1,6 +1,6 @@
 """Budget rules, independent of terminal prompts and file I/O."""
 from decimal import Decimal
-from .validation import make_transaction, validate_month, CATEGORIES
+from .validation import make_transaction, validate_month, validate_filter_category
 
 
 def add_transaction(transactions, date, kind, category, amount, currency="EUR"):
@@ -16,9 +16,7 @@ def filter_transactions(transactions, month=None, category=None):
     if month is not None:
         month = validate_month(month)
     if category is not None:
-        category = category.strip().lower()
-        if not any(category in categories for categories in CATEGORIES.values()):
-            raise ValueError(f"unknown category '{category}'.")
+        category = validate_filter_category(category)
     return [t for t in transactions
             if (month is None or t.date.startswith(month + "-"))
             and (category is None or t.category == category)]
@@ -32,7 +30,7 @@ def summarize(transactions):
             "income": Decimal("0.00"), "expenses": Decimal("0.00"),
             "balance": Decimal("0.00"), "categories": {},
         })
-        amount = Decimal(str(t.amount))
+        amount = t.amount
         if t.kind == "income":
             totals["income"] += amount
         else:

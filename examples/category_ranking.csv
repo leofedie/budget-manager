@@ -1,0 +1,9 @@
+currency,category,expenses,share_pct
+EUR,housing,1400.00,63.64
+EUR,food,500.00,22.73
+EUR,utilities,180.00,8.18
+EUR,transport,120.00,5.45
+GBP,N/A,0.00,N/A
+USD,education,125.00,41.67
+USD,food,110.00,36.67
+USD,transport,65.00,21.67

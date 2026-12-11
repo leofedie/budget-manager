@@ -1,122 +1,100 @@
-# Interactive Personal Budget Manager — Release 1
+# Personal Budget Manager · Release 2
 
-Python I | Session 10 | Practice 1
+Python I · Practice 2
 
-Record income and expenses, list transactions, and calculate balances by currency.
-Transactions are stored in CSV and automatically loaded on subsequent runs.
+How much did I keep each month, and which expenses explain the difference?
+The `analyze` command reads a transaction CSV, lists rejected rows, and builds
+pandas reports from the valid transactions. Each currency has its own totals.
 
-## Setup and run
+## Run the analysis
 
-Requires Python 3.9+ (standard library only). Clone or extract the project, then
-open a terminal in its root directory. With uv installed, use:
+Use Python 3.12 and pandas 2.2.3. From the folder containing `budget.py`,
+install the dependency in a Python environment with
+`python -m pip install -r requirements.txt`. Run the following commands there.
+
+```sh
+python budget.py --file data/sample_transactions.csv analyze
+python budget.py --file data/sample_transactions.csv analyze --month 2026-10
+python budget.py --file data/sample_transactions.csv analyze --category food
+python budget.py --file data/sample_transactions.csv analyze --month 2026-10 --category food
+python budget.py --file data/sample_invalid_transactions.csv analyze
+python budget.py --file data/sample_transactions.csv analyze --export reports
+python -m unittest discover -s tests -v
+```
+
+On Windows with **uv**, use the commands below without activating a virtual
+environment. The first run may download Python and pandas. To run any example
+above, put `uv run --no-project --python 3.12 --with-requirements requirements.txt`
+before `python`.
 
 ```powershell
-uv run --no-project budget.py --help
+uv run --no-project --python 3.12 --with-requirements requirements.txt python budget.py --file data/sample_transactions.csv analyze
+uv run --no-project --python 3.12 --with-requirements requirements.txt python -m unittest discover -s tests -v
 ```
 
-Alternatively, use `python budget.py --help` (or `py budget.py --help` on
-Windows). In all examples below, replace `uv run --no-project budget.py` with
-`python budget.py` if using a standalone Python installation.
+The global `--file` comes before the command. The default is
+`data/transactions.csv`. Release 1 commands `add`, `list`, `summary`, `backup`
+and `undo` remain available. Run `python budget.py --help` for details.
 
-### Example
+## What the examples show
 
-Run the following with a fresh data file:
+The [valid sample](data/sample_transactions.csv) has 24 synthetic transactions.
 
-```powershell
-uv run --no-project budget.py add 100 --kind income --category salary --date 2026-09-01
-uv run --no-project budget.py add 18.50 --category food --date 2026-09-04
-uv run --no-project budget.py list
-uv run --no-project budget.py summary
-```
+| Currency | Transactions | Income | Expenses | Balance |
+| --- | ---: | ---: | ---: | ---: |
+| EUR | 13 | 4,150.00 | 2,200.00 | 1,950.00 |
+| GBP | 2 | 100.00 | 0.00 | 100.00 |
+| USD | 9 | 1,000.00 | 300.00 | 700.00 |
 
-Expected summary: income 100.00 EUR, expenses 18.50 EUR, balance 81.50 EUR.
-The default kind is `expense`, currency is `EUR`, and date is today's local date.
-Successful additions create or update `data/transactions.csv`. Repeating an
-addition creates another record.
+A filter displays the matching records and recalculates **all** reports on
+that selection. The two filters together select October food expenses of
+EUR 300.00 and USD 50.00. Each is 100% of the selected expenses in its currency.
+With only October selected, food is EUR 300.00 out of EUR 1,200.00, or 25.00%.
 
-### Additional commands
+The export command writes the [monthly summary](examples/monthly_summary.csv)
+and [category ranking](examples/category_ranking.csv) into the chosen folder.
+These links show the full-sample exports. Choose a fresh output folder for
+a second run. The program refuses to replace either file. Append `--export DIR`
+to a filtered analysis to export just that selection.
 
-```powershell
-uv run --no-project budget.py list --month 2026-09 --category food
-uv run --no-project budget.py summary --month 2026-09
-uv run --no-project budget.py backup
-uv run --no-project budget.py undo
-```
+### Interpretation
 
-`backup` creates a verified, timestamped CSV in `backups/`; an optional explicit
-path must not already exist. `undo` removes the last added record, regardless of
-its date, and saves the updated file. Both commands operate on the selected data file.
+- October EUR income rose by 150.00, but expenses rose by 200.00. The monthly
+  surplus therefore fell by 50.00, from 1,000.00 in September to 950.00 in October.
+- Housing accounted for 1,400.00 of the 2,200.00 EUR spent across both months
+  (63.64%). Rent stayed at 700.00 a month. Food alone accounted for half of
+  the October spending increase, rising from 200.00 to 300.00 EUR.
 
-## Data and validation
+Two months of fictional transactions cannot establish a long-term spending
+trend or predict a real household's future expenses.
 
-Each transaction has six fields:
+## Rules and limitations
 
-| Field | Rule |
-| --- | --- |
-| id | Unique identifier, e.g. T001; generated by the application |
-| date | Valid ISO date (YYYY-MM-DD) |
-| kind | `expense` or `income` |
-| category | Controlled vocabulary, depending on kind |
-| amount | Positive finite float, at most two decimal places, maximum 1,000,000,000 |
-| currency | EUR, USD or GBP |
+- Use a UTF-8 CSV with one header. Analysis accepts the six named columns
+  in any order and ignores additional named columns. The ledger commands
+  that edit data require the original six-column order.
+- `id` uses uppercase T and at least three digits, with a positive numeric
+  part. IDs are text. The program compares them after trimming whitespace.
+  Every occurrence of a repeated ID is excluded before any filters are applied.
+- `date` is a real calendar date in YYYY-MM-DD format. Months use YYYY-MM.
+- `kind` determines the permitted `category`. Income accepts salary, freelance,
+  gift or other. Expenses accept food, housing, transport, utilities, health,
+  education, entertainment or other.
+- `amount` is a positive finite decimal up to 1,000,000,000 with at most two
+  digits after a decimal point. Use plain digits, without currency symbols,
+  thousands separators or exponents. Money stays in `Decimal` from text to totals.
+- `currency` accepts EUR, GBP or USD. There is no exchange-rate conversion.
+  Surrounding spaces are trimmed. Kind, category and currency ignore case.
+- The [invalid sample](data/sample_invalid_transactions.csv) has 12 rows.
+  Ten are rejected, including both copies of T005. T001 and T004 leave EUR 85.00.
+  Messages go to stderr and use CSV record numbers with the header counted as 1.
+  Missing files, malformed quoting, bad headers, empty input and a file with no
+  valid rows stop analysis. A filter with no matches displays a message.
+- `share_pct` divides each category's spending by all selected expenses in the
+  same currency, then multiplies by 100. Zero expenses produce an explicit
+  `N/A` row. Each share is rounded separately, so the sum can differ slightly
+  from 100%. Use `keep_default_na=False` when reloading literal `N/A` with pandas.
+- The CSV fits in memory. This is a single-user application without file locking.
 
-Expense categories: `food`, `housing`, `transport`, `utilities`, `health`,
-`education`, `entertainment`, `other`.
-
-Income categories: `salary`, `freelance`, `gift`, `other`.
-
-Whitespace and case are normalized where appropriate. Invalid data is rejected;
-CSV import errors identify the row. The CLI returns 0 on success, 2 for invalid
-input/data and 1 for file-system errors. Errors go to stderr.
-
-### Sample data
-
-Use `--file` before the command to inspect the included examples without changing
-personal transactions:
-
-```powershell
-uv run --no-project budget.py --file data/sample_transactions.csv summary --month 2026-09
-uv run --no-project budget.py --file data/sample_invalid_transactions.csv list
-```
-
-The first command reports balances of 856.50 EUR and 90.00 USD separately.
-The second rejects the file at row 3 (negative amount). A further invalid
-category on row 4 can be tested after correcting row 3 in a copy of that file.
-
-## Test
-
-```powershell
-uv run --no-project python -m unittest discover -s tests -v
-```
-
-Or use `python -m unittest discover -s tests -v`. Tests run against temporary
-files and do not modify personal transactions or sample data. See
-[TEST_EVIDENCE.txt](TEST_EVIDENCE.txt) for the Windows verification results and
-[practice.ipynb](practice.ipynb) for predictions, executed examples and suggested
-reflection. Jupyter is only needed to rerun the notebook, not the application.
-
-## Project structure
-
-```text
-budget.py               CLI entry point
-src/budget_manager/     models, validation, services, storage, CLI
-data/                  valid and invalid sample CSV files
-tests/                 automated tests
-practice.ipynb         practice and learning evidence
-```
-
-See [DESIGN.md](DESIGN.md) for the architectural rationale and
-[AI_DISCLOSURE.md](AI_DISCLOSURE.md) for AI assistance and student verification.
-
-## Known limitations
-
-- Single-user, sequential execution; no file locking, encryption or authentication.
-- Fixed categories and supported currencies; no exchange-rate conversion.
-- Float amounts follow the assignment schema; reports use Decimal arithmetic.
-- Undo removes the last record only; IDs may be reused. There is no audit trail.
-- Temporary-file replacement reduces partial-write risk but does not guarantee
-  full power-loss durability. Backups are manual or externally scheduled, without
-  automatic retention, retries or alerts.
-- No editing, graphical interface or bank integration in Release 1.
-
-Generated transactions, default backups and Python caches are excluded from Git.
+See [design decisions](DESIGN.md) and [AI disclosure](AI_DISCLOSURE.md).
+The original notebook and Windows test transcript concern Release 1 only.

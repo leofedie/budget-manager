@@ -3,6 +3,7 @@ import argparse
 import sys
 from datetime import date, datetime
 from pathlib import Path
+from .models import FIELDS
 from .services import add_transaction, filter_transactions, summarize, undo_last
 from .storage import load_transactions, save_transactions, backup_transactions
 
@@ -27,6 +28,12 @@ def build_parser():
         command = commands.add_parser(name, help=f"{name.capitalize()} transactions")
         command.add_argument("--month", help="Filter by YYYY-MM")
         command.add_argument("--category", help="Filter by category")
+
+    analyze = commands.add_parser("analyze", help="Analyse a CSV with pandas")
+    analyze.add_argument("--month", help="Filter by YYYY-MM")
+    analyze.add_argument("--category", help="Filter by category")
+    analyze.add_argument("--export", type=Path, metavar="DIR",
+                         help="Write monthly and category CSVs to a new directory")
 
     backup = commands.add_parser("backup", help="Create a verified CSV backup")
     backup.add_argument("destination", nargs="?", type=Path,
@@ -58,9 +65,48 @@ def show_summary(report):
                 print(f"  {category}: {amount:.2f}")
 
 
+def run_analysis(args):
+    # Other commands can still run using only the standard library.
+    from .analysis import load_for_analysis, select_transactions, totals
+    from .analysis import category_ranking, export_reports
+
+    frame, issues = load_for_analysis(args.file)
+    for message in issues:
+        print(message, file=sys.stderr)
+    print(f"Valid transactions: {len(frame)} | Excluded rows: {len(issues)}")
+    if frame.empty:
+        raise ValueError("No valid transactions to analyse.")
+    selected = select_transactions(frame, args.month, args.category)
+    if selected.empty:
+        print("No transactions match these filters. No reports written.")
+        return
+
+    if args.month or args.category:
+        print("\nFiltered transactions")
+        print(selected[list(FIELDS)].to_string(index=False))
+    overview = totals(selected, ["currency"])
+    monthly = totals(selected, ["currency", "month"])
+    ranking = category_ranking(selected)
+    print(f"Selected transactions: {len(selected)}")
+    print("\nOverview by currency")
+    print(overview.to_string(index=False))
+    print("\nMonthly summary")
+    print(monthly.to_string(index=False))
+    print("\nExpense ranking")
+    print("share_pct = category expenses / all selected expenses in that currency x 100")
+    print(ranking.to_string(index=False))
+
+    if args.export:
+        for path in export_reports(args.file, args.export, monthly, ranking):
+            print(f"Exported {path}")
+
+
 def main(argv=None):
     args = build_parser().parse_args(argv)
     try:
+        if args.command == "analyze":
+            run_analysis(args)
+            return 0
         transactions = load_transactions(args.file)
         if args.command == "add":
             t = add_transaction(transactions, args.date, args.kind, args.category,
@@ -82,6 +128,9 @@ def main(argv=None):
             removed = undo_last(transactions)
             save_transactions(args.file, transactions)
             print(f"Undid {removed.id}.")
+    except ModuleNotFoundError as error:
+        print(f"Missing dependency {error.name}. Install requirements.txt.", file=sys.stderr)
+        return 1
     except ValueError as error:
         print(f"Error: {error}", file=sys.stderr)
         return 2

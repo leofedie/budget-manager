@@ -1,1 +1,1 @@
-"""Personal Budget Manager, Release 1."""
+"""Personal Budget Manager, Release 2."""
