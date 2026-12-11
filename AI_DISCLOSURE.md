@@ -33,6 +33,6 @@ Personal contribution. I integrated Release 2 into my existing Git repository, r
 
 ### How the analysis works
 
-- Monthly grouping — We group transactions by year-month and currency, sum income and expenses separately for each group, and calculate the monthly balance by subtracting expenses from income.
-- Expense shares — Divide each category's expenses by the total selected expenses in the same currency and multiply by 100. If total expenses are zero, display N/A to avoid division by zero.
-- Invalid rows — Invalid records are flagged with their row number and the reason for rejection. All occurrences of duplicate IDs are excluded from the analysis. Only valid transactions are used for calculations, and the original CSV remains unchanged.
+- Monthly grouping: we group transactions by year/month and currency, sum income and expenses. We do this separately for each group, then calculate the monthly balance by subtracting expenses from income.
+- Expense shares: we divide each category's expenses by the total selected expenses(in the same currency) and multiply by 100. We display N/A to avoid division by zero if total expenses are zero.
+- Invalid rows: invalid records are marked with the row number and recorded reason for rejection. Duplicate IDs are excluded from the analysis because we have no general way to resolve which one is correct. The origianl CSV is not change and only valid transactions are used.
